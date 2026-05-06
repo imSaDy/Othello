@@ -1,0 +1,19 @@
+# Python caches
+__pycache__/
+pages/__pycache__/
+*.py[cod]
+*$py.class
+
+# PyInstaller Build folders
+build/
+dist/
+*.spec
+
+# Compiled C++ Engines and objects
+*.exe
+*.o
+*.out
+
+# OS Generated Files
+.DS_Store
+Thumbs.db
