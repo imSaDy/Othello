@@ -1,67 +1,36 @@
-# Othello 6x6 AI Engine ⚫⚪
+# Othello 6×6
 
-A high-performance, hybrid 6x6 Othello (Reversi) engine built with a blisteringly fast **C++** backend and a responsive, modern **Python (Tkinter)** Graphical User Interface. 
+An Othello (Reversi) game on a 6×6 board, with a search engine written in C++ and a desktop interface in Python (Tkinter). You can play against another person, against the engine, or watch two engines play each other.
 
-This project demonstrates advanced game-tree search algorithms, bitwise board representations, and seamless cross-language communication.
+## Engine
 
-## ✨ Key Features
+The engine keeps each side's discs in a 64-bit bitboard and generates moves with bit operations. It searches with minimax and alpha-beta pruning, using iterative deepening so it always has a move ready when its time limit runs out. A transposition table with Zobrist hashing stores positions it has already evaluated.
 
-### 🧠 The C++ Engine
-* **Bitboard Representation:** The board is strictly represented using 64-bit integers (`uint64_t`), allowing for lightning-fast move generation and state evaluation using bitwise operations.
-* **Alpha-Beta Pruning & Iterative Deepening:** Efficiently searches the game tree, prioritizing the most promising moves and strictly respecting dynamic time limits.
-* **Transposition Table (Zobrist Hashing):** Caches previously evaluated board states to prevent redundant calculations, massively increasing search depth.
-* **Game-Phase Tapering:** The evaluation heuristic dynamically shifts. It prioritizes **mobility and frontier-disc minimization** in the midgame, and switches to a **pure mathematical solver** in the endgame to guarantee forced wins.
+In the middlegame, positions are scored with a table of square weights. Once few enough empty squares remain, the engine stops using the weights and searches to the end of the game, scoring by final disc count.
 
-### 🖥️ The Python GUI
-* **Real-time Evaluation Bar:** Visually tracks the AI's internal evaluation score and maximum depth reached during its calculation phase.
-* **20 Granular Difficulty Levels:** Scales from beginner-friendly (shallow searches) to a "Master" level that utilizes infinite midgame search depths and perfectly solves the final 22 moves.
-* **Standalone Executable:** Fully packaged using PyInstaller for one-click launching without needing a Python environment.
+Difficulty goes from level 1 to 20. Each level sets two numbers in `config.py`: the search depth in the middlegame, and the number of empty squares at which the engine switches to the exact endgame search (at most 22). During a game the interface shows the engine's evaluation and the depth it reached.
 
-## 📂 Project Architecture
+The Python interface starts the engine as a separate process and sends it commands over standard input and output (`engine_proxy.py`).
 
-The project maintains a strict separation of concerns between the compiled engine and the frontend UI:
-```text
-Othello/
-├── assets/                 # Icons and visual resources
-├── engine_src/             # Pure C++ engine source code
-│   ├── main.cpp
-│   ├── OthelloAI.cpp
-│   └── OthelloBoard.cpp
-├── pages/                  # Modular Tkinter UI frames
-├── archive/                # Deprecated scripts and backups
-├── board_ui.py             # Main game board logic
-├── engine_proxy.py         # Subprocess bridge for C++ to Python communication
-└── main.py                 # Application entry point
+## Layout
+
+```
+engine_src/       C++ engine (board, search, command loop)
+pages/            Tkinter screens: menu, settings, board, game over
+board_ui.py       earlier single-window interface, not used by main.py
+engine_proxy.py   starts the engine and talks to it
+config.py         board size, colours, difficulty levels
+main.py           entry point
+archive/          older experiments, not used by the game
 ```
 
-## 🚀 How to Build and Run
+## Building and running
 
-This project includes an automated PowerShell script that compiles the C++ engine and packages the Python GUI into a single standalone directory.
+Compile the engine next to `main.py`, then start the interface:
 
-### Prerequisites
-* **MinGW / g++** (For compiling the C++ engine)
-* **Python 3.x**
-* **PyInstaller** (`pip install pyinstaller`)
-
-### Build Instructions
-1. Clone the repository:
-   ```bash
-   git clone [https://github.com/YOUR_USERNAME/Othello.git](https://github.com/YOUR_USERNAME/Othello.git)
-   cd Othello
-   
+```sh
+g++ -O3 engine_src/main.cpp engine_src/OthelloBoard.cpp engine_src/OthelloAI.cpp -o engine
+python main.py
 ```
-2. Run the automated build script (Windows):
-   ```powershell
-   .\build.ps1
-   ```
-3. Play the game:
-   Navigate to the newly generated `dist/main/` folder and run `main.exe`.
 
-## ⚙️ How the AI Works
-
-The difficulty curve (Levels 1-20) controls two distinct parameters:
-1. **Midgame Depth (`mid_depth`):** The maximum depth the AI will search while using its positional/mobility heuristics. 
-2. **Endgame Depth (`end_depth`):** The exact number of empty cells remaining before the AI drops all heuristics and attempts to mathematically solve the rest of the game. This is strictly capped at `22` to ensure the engine never "times out" and falls victim to the horizon effect during pure disc-counting.
-
-## 📄 License
-This project is open-source and available under the MIT License.
+On Windows, name the output `engine.exe`. `build.ps1` does both steps on Windows and packages the game with PyInstaller into `dist/main/`.
